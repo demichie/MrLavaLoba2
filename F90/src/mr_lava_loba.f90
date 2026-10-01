@@ -35,7 +35,7 @@ PROGRAM mr_lava_loba
 
    IMPLICIT NONE
 
-   CHARACTER*50 :: output_file
+   CHARACTER*70 :: output_file
    REAL(wp) :: t2 , t3
    INTEGER :: st2 , st3 , cr , cm
    REAL(wp) :: rate

@@ -32,10 +32,10 @@ MODULE inpout
   !> .
   LOGICAL :: asc_flag
 
-  CHARACTER(LEN=50) :: input_file         !< File with the run parameters
-  CHARACTER(LEN=50) :: backup_file        !< Bakcup File with the run parameters
-  CHARACTER(LEN=50) :: union_diff_file    !< File with previous output to compare
-  CHARACTER(LEN=50) :: ud_output_file     !< File with output of comparison
+  CHARACTER(LEN=70) :: input_file         !< File with the run parameters
+  CHARACTER(LEN=70) :: backup_file        !< Bakcup File with the run parameters
+  CHARACTER(LEN=70) :: union_diff_file    !< File with previous output to compare
+  CHARACTER(LEN=70) :: ud_output_file     !< File with output of comparison
   INTEGER, PARAMETER :: input_unit = 7       !< Input data unit
   INTEGER, PARAMETER :: topo_unit = 8        !< Topography DEM unit
   INTEGER, PARAMETER :: backup_unit = 9      !> Input Backup data unit
@@ -62,8 +62,10 @@ MODULE inpout
 
   NAMELIST / flow_parameters / n_flows, min_n_lobes, max_n_lobes,              &
        total_volume, lobe_area, avg_lobe_thickness, thickness_ratio ,           &
-       thickening_parameter, lobe_exponent, max_slope_prob, inertial_exponent , &
-       n_init , dist_fact, aspect_ratio_coeff, max_aspect_ratio, a_beta, b_beta
+       thickening_parameter, lobe_exponent, lobe_exponent_breaks,                &
+       max_slope_prob, max_slope_prob_breaks, inertial_exponent,                  &
+       inertial_exponent_breaks, n_init , dist_fact, aspect_ratio_coeff,          &
+       max_aspect_ratio, a_beta, b_beta
 
   NAMELIST / restart_parameters / n_restarts, restart_files,                  &
        restart_filling_parameters
@@ -150,9 +152,18 @@ CONTAINS
     avg_lobe_thickness = -9999.0_wp
     thickness_ratio = -9999.0_wp
     thickening_parameter = -9999.0_wp
-    lobe_exponent = -9999.0_wp
-    max_slope_prob = -9999.0_wp
-    inertial_exponent = -9999.0_wp
+    lobe_exponent(:) = -9999.0_wp
+    n_lobe_exponent = 1
+    n_lobe_exponent_breaks = 0
+    lobe_exponent_breaks(:) = -9999.0_wp
+    max_slope_prob(:) = -9999.0_wp
+    n_max_slope_prob = 1
+    n_max_slope_prob_breaks = 0
+    max_slope_prob_breaks(:) = -9999.0_wp
+    inertial_exponent(:) = -9999.0_wp
+    n_inertial_exponent = 1
+    n_inertial_exponent_breaks = 0
+    inertial_exponent_breaks(:) = -9999.0_wp
     n_init = -9999
     dist_fact = -9999.0_wp
     aspect_ratio_coeff = -9999.0_wp
@@ -208,7 +219,7 @@ CONTAINS
     LOGICAL :: lexist
     LOGICAL :: condition
 
-    CHARACTER(LEN=50) :: base_name
+    CHARACTER(LEN=70) :: base_name
 
     REAL(wp), ALLOCATABLE :: x_vent_temp(:)
     REAL(wp), ALLOCATABLE :: y_vent_temp(:)
@@ -221,7 +232,7 @@ CONTAINS
     REAL(wp), ALLOCATABLE :: source_volume_from_temp(:)
     REAL(wp), ALLOCATABLE :: source_volume_to_temp(:)
 
-    CHARACTER(LEN = 50), ALLOCATABLE :: restart_files_temp(:)
+    CHARACTER(LEN = 70), ALLOCATABLE :: restart_files_temp(:)
     REAL(wp), ALLOCATABLE :: restart_filling_parameters_temp(:)
 
     INTEGER :: i    !< loop counter
@@ -480,6 +491,60 @@ CONTAINS
 
           max_n_lobes = min_n_lobes
 
+       END IF
+
+       n_lobe_exponent = COUNT( ABS(lobe_exponent(1:20) - (-9999.0_wp)) > eps )
+
+       IF ( n_lobe_exponent == 0 ) THEN
+          n_lobe_exponent = 1
+          lobe_exponent(1) = -9999.0_wp
+       END IF
+
+       IF ( n_lobe_exponent > 1 ) THEN
+          n_lobe_exponent_breaks = COUNT( ABS(lobe_exponent_breaks(1:20) - (-9999.0_wp)) > eps )
+          IF ( n_lobe_exponent_breaks /= n_lobe_exponent - 1 ) THEN
+             WRITE(*,*) 'ERROR: lobe_exponent_breaks must have size equal to n_lobe_exponent - 1'
+             STOP
+          END IF
+       ELSE
+          n_lobe_exponent_breaks = 0
+          lobe_exponent_breaks(:) = -9999.0_wp
+       END IF
+
+       n_max_slope_prob = COUNT( ABS(max_slope_prob(1:20) - (-9999.0_wp)) > eps )
+
+       IF ( n_max_slope_prob == 0 ) THEN
+          n_max_slope_prob = 1
+          max_slope_prob(1) = -9999.0_wp
+       END IF
+
+       IF ( n_max_slope_prob > 1 ) THEN
+          n_max_slope_prob_breaks = COUNT( ABS(max_slope_prob_breaks(1:20) - (-9999.0_wp)) > eps )
+          IF ( n_max_slope_prob_breaks /= n_max_slope_prob - 1 ) THEN
+             WRITE(*,*) 'ERROR: max_slope_prob_breaks must have size equal to n_max_slope_prob - 1'
+             STOP
+          END IF
+       ELSE
+          n_max_slope_prob_breaks = 0
+          max_slope_prob_breaks(:) = -9999.0_wp
+       END IF
+
+       n_inertial_exponent = COUNT( ABS(inertial_exponent(1:20) - (-9999.0_wp)) > eps )
+
+       IF ( n_inertial_exponent == 0 ) THEN
+          n_inertial_exponent = 1
+          inertial_exponent(1) = -9999.0_wp
+       END IF
+
+       IF ( n_inertial_exponent > 1 ) THEN
+          n_inertial_exponent_breaks = COUNT( ABS(inertial_exponent_breaks(1:20) - (-9999.0_wp)) > eps )
+          IF ( n_inertial_exponent_breaks /= n_inertial_exponent - 1 ) THEN
+             WRITE(*,*) 'ERROR: inertial_exponent_breaks must have size equal to n_inertial_exponent - 1'
+             STOP
+          END IF
+       ELSE
+          n_inertial_exponent_breaks = 0
+          inertial_exponent_breaks(:) = -9999.0_wp
        END IF
 
        ! Check if volume_flag is set
@@ -750,7 +815,7 @@ CONTAINS
 
     REAL(wp) :: xE, xW, yS, yN
 
-    CHARACTER*50 :: output_file
+    CHARACTER*70 :: output_file
 
     CALL read_asc(source,arr_temp, lx, ly, cols, rows, cell, nd)
 
@@ -984,7 +1049,7 @@ CONTAINS
     REAL(wp) :: total_Zflow, total_masked_Zflow
     REAL(wp) :: threshold
     REAL(wp) :: volume_fraction
-    CHARACTER(LEN=50) :: masked_file, masking_str1, masking_str2
+    CHARACTER(LEN=70) :: masked_file, masking_str1, masking_str2
     REAL(wp) :: masked_area
 
     max_lobes = floor(MAXVAL(Zflow)/avg_lobe_thickness)
@@ -1257,7 +1322,7 @@ CONTAINS
 
     IMPLICIT NONE
 
-    CHARACTER*50, INTENT(IN) :: asc_file
+    CHARACTER*70, INTENT(IN) :: asc_file
     REAL(wp), ALLOCATABLE, INTENT(OUT) :: asc_array(:,:)
     REAL(wp), INTENT(OUT) :: x0, y0
     INTEGER, INTENT(OUT) :: cols, rows
@@ -1345,7 +1410,7 @@ CONTAINS
     IMPLICIT NONE
 
     REAL(wp), INTENT(IN) :: out_array(:,:)
-    CHARACTER*50, INTENT(IN) :: output_file
+    CHARACTER*70, INTENT(IN) :: output_file
     REAL(wp), INTENT(IN) :: x0, y0
     REAL(wp), INTENT(IN) :: cell_size
     REAL(wp), INTENT(IN) :: nodata

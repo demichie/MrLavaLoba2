@@ -29,11 +29,11 @@ MODULE parameters
 
    character(len=8) :: utm_zone_str
 
-   CHARACTER(LEN=50) :: run_name
-   CHARACTER(LEN=50) :: source
+   CHARACTER(LEN=70) :: run_name
+   CHARACTER(LEN=70) :: source
 
    INTEGER :: n_restarts
-   CHARACTER(LEN = 50), ALLOCATABLE :: restart_files(:)
+   CHARACTER(LEN = 70), ALLOCATABLE :: restart_files(:)
 
    !> Integer for the vent:
    !> - 0      => the initial lobes are on the vents
@@ -124,9 +124,18 @@ MODULE parameters
    REAL(wp) :: lobe_area
    REAL(wp) :: avg_lobe_thickness
    REAL(wp) :: thickness_ratio
-   REAL(wp) :: lobe_exponent
-   REAL(wp) :: max_slope_prob
-   REAL(wp) :: inertial_exponent
+   REAL(wp) :: lobe_exponent(20)
+   INTEGER :: n_lobe_exponent
+   INTEGER :: n_lobe_exponent_breaks
+   REAL(wp) :: lobe_exponent_breaks(20)
+   REAL(wp) :: max_slope_prob(20)
+   INTEGER :: n_max_slope_prob
+   INTEGER :: n_max_slope_prob_breaks
+   REAL(wp) :: max_slope_prob_breaks(20)
+   REAL(wp) :: inertial_exponent(20)
+   INTEGER :: n_inertial_exponent
+   INTEGER :: n_inertial_exponent_breaks
+   REAL(wp) :: inertial_exponent_breaks(20)
 
    REAL(wp) :: thickening_parameter
    REAL(wp), ALLOCATABLE :: filling_parameter(:,:)
